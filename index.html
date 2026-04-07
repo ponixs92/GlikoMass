@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>GlikoMass</title>
+<meta name="description" content="Калькулятор гликемии и ИМТ по протоколам ВОЗ">
+<meta name="theme-color" content="#1DB8A8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --teal:#1DB8A8;--teal2:#0e9485;
+  --grad:linear-gradient(135deg,#1DB8A8 0%,#2ECC71 100%);
+  --card:#ffffff;
+  --sep:rgba(60,60,67,.1);
+  --txt:#1c1c1e;
+  --txt2:#6e6e73;
+  --bg:#f2f2f7;
+}
+@media(prefers-color-scheme:dark){
+  :root{--card:#1c1c1e;--txt:#ffffff;--txt2:#aeaeb2;--bg:#000000;--sep:rgba(255,255,255,.08)}
+}
+html,body{background:var(--bg);min-height:100vh}
+body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.app{max-width:480px;margin:0 auto;padding:0 0 60px}
+
+/* HEADER */
+.hdr{background:var(--grad);padding:env(safe-area-inset-top,14px) 16px 18px;border-radius:0 0 22px 22px;margin-bottom:16px}
+.hdr-top{display:flex;align-items:center;justify-content:space-between;padding-top:env(safe-area-inset-top,0)}
+.hdr-title{font-size:20px;font-weight:700;color:#fff;letter-spacing:-.3px}
+.lang-row{display:flex;gap:6px}
+.lbtn{font-size:11px;font-weight:700;padding:6px 11px;border-radius:20px;cursor:pointer;background:transparent;color:rgba(255,255,255,.8);border:1.8px solid rgba(255,255,255,.45);outline:none;-webkit-appearance:none;transition:all .15s}
+.lbtn.on{background:#fff;color:var(--teal2);border-color:#fff}
+
+/* TABS */
+.tabs{display:flex;margin:0 16px 18px;border-radius:12px;overflow:hidden;border:1.5px solid rgba(30,185,170,.3);background:rgba(30,185,170,.07)}
+.tab{flex:1;padding:11px 4px;font-size:14px;font-weight:600;border:none;cursor:pointer;color:var(--teal2);background:transparent;white-space:nowrap;outline:none;-webkit-appearance:none;transition:all .2s}
+
+.shdr{font-size:11px;font-weight:700;color:var(--teal2);letter-spacing:.7px;text-transform:uppercase;padding:0 32px 8px}
+.card{background:var(--card);border-radius:14px;margin:0 16px 12px;border:1px solid rgba(30,185,170,.18);overflow:hidden}
+.prow{padding:12px 16px;border-bottom:.5px solid var(--sep)}
+.prow:last-child{border-bottom:none}
+.plbl{font-size:12px;font-weight:700;color:var(--teal2);margin-bottom:9px;letter-spacing:.2px;text-transform:uppercase}
+
+/* PILLS */
+.prow-pills{display:flex;gap:7px;flex-wrap:wrap}
+.pill{padding:9px 15px;font-size:13px;font-weight:600;border-radius:22px;border:2px solid rgba(30,185,170,.35);cursor:pointer;color:var(--teal2);background:transparent;outline:none;-webkit-appearance:none;white-space:nowrap;line-height:1;-webkit-tap-highlight-color:transparent;transition:opacity .1s}
+.pill:active{opacity:.75}
+
+/* SEG2 */
+.seg2{display:flex;gap:7px}
+.s2{flex:1;padding:10px 6px;font-size:13px;font-weight:600;border-radius:10px;border:2px solid rgba(30,185,170,.35);cursor:pointer;color:var(--teal2);background:transparent;outline:none;-webkit-appearance:none;text-align:center;line-height:1.2;-webkit-tap-highlight-color:transparent;transition:opacity .1s}
+.s2:active{opacity:.75}
+
+/* TOGGLE */
+.trow{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:.5px solid var(--sep)}
+.trow:last-child{border-bottom:none}
+.trow-lbl{font-size:15px;color:var(--txt);flex:1;padding-right:12px}
+.ios-sw{position:relative;width:51px;height:31px;flex-shrink:0}
+.ios-sw input{opacity:0;width:0;height:0;position:absolute}
+.trk{position:absolute;cursor:pointer;inset:0;background:rgba(120,120,128,.25);border-radius:31px;transition:.25s}
+.ios-sw input:checked+.trk{background:var(--grad)}
+.trk:before{content:'';position:absolute;height:27px;width:27px;left:2px;bottom:2px;background:#fff;border-radius:50%;transition:.25s;box-shadow:0 2px 5px rgba(0,0,0,.22)}
+.ios-sw input:checked+.trk:before{transform:translateX(20px)}
+
+/* INPUT BLOCK */
+.iblock{padding:11px 16px 13px;border-bottom:.5px solid var(--sep)}
+.iblock:last-child{border-bottom:none}
+.iblock-lbl{font-size:11px;font-weight:700;color:var(--teal2);margin-bottom:7px;letter-spacing:.5px;text-transform:uppercase}
+.iblock-row{display:flex;align-items:center;gap:10px}
+.inum{flex:1;font-size:24px;font-weight:700;color:var(--teal2);border:none;border-bottom:2px solid rgba(30,185,170,.3);background:transparent;outline:none;font-family:inherit;-moz-appearance:textfield;padding:2px 0 5px;transition:border-color .2s;min-width:0}
+.inum:focus{border-bottom-color:var(--teal)}
+.inum::-webkit-inner-spin-button,.inum::-webkit-outer-spin-button{-webkit-appearance:none}
+.iunit{font-size:14px;color:var(--txt2);font-weight:500;white-space:nowrap;flex-shrink:0}
+
+/* AMP */
+.amp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+.amp-item{border-radius:12px;border:2px solid rgba(30,185,170,.2);cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent;transition:border-color .15s,background .15s}
+.amp-item.on{border-color:var(--teal);background:rgba(30,185,170,.09)}
+.amp-head{display:flex;align-items:center;gap:8px;padding:10px 10px 4px}
+.amp-cb{width:19px;height:19px;border-radius:5px;border:2px solid rgba(30,185,170,.4);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.amp-item.on .amp-cb{background:var(--teal);border-color:var(--teal)}
+.amp-cb-tick{font-size:12px;color:#fff;line-height:1;font-weight:700}
+.amp-name{font-size:13px;font-weight:600;color:var(--txt);line-height:1.2}
+.amp-item.on .amp-name{color:var(--teal2)}
+.amp-pct{font-size:10px;color:var(--txt2);margin-left:27px;padding:0 10px 5px}
+.amp-sides{display:flex;gap:5px;padding:0 10px 9px}
+.side-btn{flex:1;font-size:11px;font-weight:600;padding:6px 2px;border-radius:8px;border:1.5px solid rgba(30,185,170,.3);background:transparent;cursor:pointer;text-align:center;color:var(--teal2);outline:none;-webkit-appearance:none;-webkit-tap-highlight-color:transparent;transition:opacity .1s}
+.side-btn:active{opacity:.75}
+
+/* RESULT */
+.res{background:var(--card);border-radius:14px;margin:0 16px 12px;padding:18px;border:1px solid rgba(30,185,170,.18)}
+.rnum{font-size:42px;font-weight:700;letter-spacing:-2px;line-height:1}
+.rcat{font-size:18px;font-weight:600;margin-top:5px}
+.badge{display:inline-flex;align-items:center;padding:5px 13px;border-radius:20px;font-size:12px;font-weight:600;margin-top:9px;margin-right:5px}
+.bn{background:rgba(30,185,170,.15);color:#0a7a72}
+.bh{background:rgba(0,122,255,.13);color:#004eaa}
+.bi{background:rgba(255,149,0,.15);color:#995800}
+.bt{background:rgba(255,204,0,.18);color:#6b4d00}
+.bd{background:rgba(255,59,48,.15);color:#a0201a}
+.bg{background:rgba(175,82,222,.15);color:#6b16a3}
+.b1{background:rgba(175,82,222,.12);color:#6b16a3}
+.b2{background:rgba(30,185,170,.12);color:#0a7a72}
+.refbox{margin-top:9px;font-size:12px;color:var(--txt2);padding:9px 12px;background:rgba(30,185,170,.06);border-radius:10px;line-height:1.7;border:.5px solid rgba(30,185,170,.15)}
+.hint{margin-top:9px;font-size:13px;color:var(--txt2);line-height:1.5;padding:11px 13px;background:rgba(30,185,170,.06);border-radius:10px;border:.5px solid rgba(30,185,170,.15)}
+
+/* BMI bar */
+.bmi-bar{height:9px;border-radius:5px;margin:13px 0 5px;background:linear-gradient(to right,#007AFF 0%,#1DB8A8 22%,#2ECC71 35%,#FFD60A 52%,#FF9500 67%,#FF3B30 83%,#AF52DE 100%);position:relative}
+.bmi-cur{position:absolute;top:-5px;width:19px;height:19px;background:var(--card);border:2.5px solid var(--teal);border-radius:50%;transform:translateX(-50%);transition:left .4s}
+.bmi-lbls{display:flex;justify-content:space-between;font-size:10px;color:var(--txt2);margin-top:3px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+.mc{background:rgba(30,185,170,.07);border-radius:11px;padding:11px;border:.5px solid rgba(30,185,170,.2)}
+.mlbl{font-size:11px;color:var(--txt2);margin-bottom:3px}
+.mval{font-size:19px;font-weight:600}
+
+/* footer */
+.footer{text-align:center;font-size:11px;color:var(--txt2);padding:20px 16px 0;line-height:1.6}
+
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hdr">
+    <div class="hdr-top">
+      <div class="hdr-title">GlikoMass</div>
+      <div class="lang-row">
+        <button class="lbtn on" onclick="setLang('ru')">RU</button>
+        <button class="lbtn" onclick="setLang('uz')">UZ</button>
+        <button class="lbtn" onclick="setLang('en')">EN</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" id="tabG" onclick="setTab('g')"></button>
+    <button class="tab" id="tabB" onclick="setTab('b')"></button>
+  </div>
+
+  <!-- GLYCEMIA -->
+  <div id="panelG">
+    <div class="shdr" id="lG_hdr"></div>
+    <div class="card">
+      <div class="prow">
+        <div class="plbl" id="lG_age"></div>
+        <div class="prow-pills">
+          <button class="pill on" id="aC" onclick="setAge('child')"></button>
+          <button class="pill" id="aT" onclick="setAge('teen')"></button>
+          <button class="pill" id="aA" onclick="setAge('adult')"></button>
+          <button class="pill" id="aS" onclick="setAge('senior')"></button>
+        </div>
+      </div>
+      <div class="trow">
+        <span class="trow-lbl" id="lG_preg"></span>
+        <label class="ios-sw"><input type="checkbox" id="pregChk" onchange="onPregChange()"><span class="trk"></span></label>
+      </div>
+      <div class="prow">
+        <div class="plbl" id="lG_meth"></div>
+        <div class="seg2">
+          <button class="s2 on" id="mCap" onclick="setMeth('cap')"></button>
+          <button class="s2" id="mVen" onclick="setMeth('ven')"></button>
+        </div>
+      </div>
+      <div class="prow">
+        <div class="plbl" id="lG_time"></div>
+        <div class="prow-pills">
+          <button class="pill on" id="tFast" onclick="setTiming('fast')"></button>
+          <button class="pill hidden" id="tPost1" onclick="setTiming('post1')"></button>
+          <button class="pill" id="tPost2" onclick="setTiming('post2')"></button>
+          <button class="pill" id="tRand" onclick="setTiming('rand')"></button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="iblock">
+        <div class="iblock-lbl" id="lG_glu"></div>
+        <div class="iblock-row">
+          <input class="inum" type="number" id="gluInp" min="0.5" max="40" step="0.1" value="5.0" inputmode="decimal" oninput="calcG()">
+          <span class="iunit" id="lG_unit">ммоль/л</span>
+        </div>
+      </div>
+      <div class="trow">
+        <span class="trow-lbl" id="lG_hba1c"></span>
+        <label class="ios-sw"><input type="checkbox" id="hbaChk" onchange="toggleHba()"><span class="trk"></span></label>
+      </div>
+      <div class="iblock hidden" id="hbaRow">
+        <div class="iblock-lbl">HbA1c</div>
+        <div class="iblock-row">
+          <input class="inum" type="number" id="hbaInp" min="4" max="15" step="0.1" value="5.7" inputmode="decimal" oninput="calcG()">
+          <span class="iunit">%</span>
+        </div>
+      </div>
+    </div>
+    <div class="res" id="resG"></div>
+  </div>
+
+  <!-- BMI -->
+  <div id="panelB" class="hidden">
+    <div class="shdr" id="lB_hdr"></div>
+    <div class="card">
+      <div class="prow">
+        <div class="plbl" id="lB_sex"></div>
+        <div class="seg2">
+          <button class="s2 on" id="sM" onclick="setSex('m')"></button>
+          <button class="s2" id="sF" onclick="setSex('f')"></button>
+        </div>
+      </div>
+      <div class="iblock">
+        <div class="iblock-lbl" id="lB_h"></div>
+        <div class="iblock-row">
+          <input class="inum" type="number" id="hInp" min="100" max="230" step="1" value="170" inputmode="numeric" oninput="calcB()">
+          <span class="iunit" id="lB_cm">см</span>
+        </div>
+      </div>
+      <div class="iblock">
+        <div class="iblock-lbl" id="lB_w"></div>
+        <div class="iblock-row">
+          <input class="inum" type="number" id="wInp" min="20" max="250" step="0.5" value="70" inputmode="decimal" oninput="calcB()">
+          <span class="iunit" id="lB_kg">кг</span>
+        </div>
+      </div>
+    </div>
+    <div class="shdr" id="lB_extra" style="margin-top:4px"></div>
+    <div class="card">
+      <div class="trow"><span class="trow-lbl" id="lB_ath"></span><label class="ios-sw"><input type="checkbox" id="athChk" onchange="calcB()"><span class="trk"></span></label></div>
+      <div class="trow"><span class="trow-lbl" id="lB_edema"></span><label class="ios-sw"><input type="checkbox" id="edemaChk" onchange="calcB()"><span class="trk"></span></label></div>
+      <div class="trow"><span class="trow-lbl" id="lB_circ_t"></span><label class="ios-sw"><input type="checkbox" id="circChk" onchange="toggleCirc()"><span class="trk"></span></label></div>
+      <div class="iblock hidden" id="waistBlock"><div class="iblock-lbl" id="lB_waist"></div><div class="iblock-row"><input class="inum" type="number" id="waistInp" min="40" max="200" step="1" value="80" inputmode="numeric" oninput="calcB()"><span class="iunit" id="lB_cm2">см</span></div></div>
+      <div class="iblock hidden" id="hipBlock"><div class="iblock-lbl" id="lB_hip"></div><div class="iblock-row"><input class="inum" type="number" id="hipInp" min="50" max="200" step="1" value="95" inputmode="numeric" oninput="calcB()"><span class="iunit" id="lB_cm3">см</span></div></div>
+      <div class="iblock hidden" id="neckBlock"><div class="iblock-lbl" id="lB_neck"></div><div class="iblock-row"><input class="inum" type="number" id="neckInp" min="20" max="70" step="1" value="38" inputmode="numeric" oninput="calcB()"><span class="iunit" id="lB_cm4">см</span></div></div>
+      <div class="trow"><span class="trow-lbl" id="lB_amp_t"></span><label class="ios-sw"><input type="checkbox" id="ampChk" onchange="toggleAmp()"><span class="trk"></span></label></div>
+      <div class="prow hidden" id="ampSection"><div class="plbl" id="lB_amp_lbl"></div><div class="amp-grid" id="ampGridEl"></div></div>
+    </div>
+    <div class="res" id="resB"></div>
+  </div>
+
+  <div class="footer" id="footerTxt"></div>
+</div>
+
+<script>
+const AMP_VALS={foot:.035,lleg:.07,thigh:.11,hand:.008,forearm:.023,uarm:.065};
+const AMP_VALS2={foot:.07,lleg:.14,thigh:.22,hand:.016,forearm:.046,uarm:.13};
+let lang='ru',tab='g',age='child',meth='cap',timing='fast',sex='m';
+let ampSel={},ampSide={};
+const d=id=>document.getElementById(id);
+const T=k=>L[lang][k]||k;
+const GR='linear-gradient(135deg,#1DB8A8 0%,#2ECC71 100%)';
+
+const L={
+ru:{
+  tabG:'Гликемия',tabB:'ИМТ',hdr_g:'ПАРАМЕТРЫ ПАЦИЕНТА',hdr_b:'ОСНОВНЫЕ ДАННЫЕ',extra:'ДОПОЛНИТЕЛЬНО',
+  age:'Возраст',c:'0–12',t:'13–17',a:'18–64',s:'65+',preg:'Беременность',
+  meth:'Тип крови',cap:'Капиллярная',ven:'Венозная плазма',
+  time:'Время забора',fast:'Натощак',post1:'Через 1ч',post2:'Через 2ч',rand:'Случайный',
+  glu:'Глюкоза',unit:'ммоль/л',hba1c:'HbA1c',
+  sex:'Пол',m:'Мужской',f:'Женский',h:'Рост',w:'Вес',cm:'см',kg:'кг',
+  ath:'Спортсмен / бодибилдер',edema:'Отёки',circ_t:'Окружности (талия / бёдра / шея)',
+  waist:'Талия',hip:'Бёдра',neck:'Шея',amp_t:'Ампутация конечности',amp_lbl:'Отметьте ампутированные части',
+  one:'1 (одна)',both:'2 (обе)',
+  amp_names:{foot:'Стопа',lleg:'Голень',thigh:'Бедро',hand:'Кисть',forearm:'Предплечье',uarm:'Рука (плечо)'},
+  amp_pcts:{foot:'3.5% / 7%',lleg:'7% / 14%',thigh:'11% / 22%',hand:'0.8% / 1.6%',forearm:'2.3% / 4.6%',uarm:'6.5% / 13%'},
+  hypo:'Гипогликемия',hypo_mild:'Гипогликемия (лёгкая)',norm:'Норма',
+  ifg:'Нарушенная гликемия натощак',igt:'Нарушенная толерантность к глюкозе',
+  dm:'Сахарный диабет',gnorm:'Норма (беременность)',gdm:'Гестационный СД',
+  t1:'Тип 1',t2:'Тип 2',tlbl:'Предп. тип',
+  bmi_c:['Дефицит массы','Норма','Избыток массы','Ожирение I ст.','Ожирение II ст.','Ожирение III ст.'],
+  bf:'% жира',whr:'ОТ/ОБ',whr_r:'Риск ССЗ ↑',
+  na_ath:'⚠ ИМТ завышен за счёт мышечной массы',na_amp:'⚠ Вес скорректирован для ампутации',na_ed:'⚠ ИМТ может быть завышен из-за отёков',
+  h_hypo:'Неотложно: быстрые углеводы. При потере сознания — глюкагон.',
+  h_norm:'Показатели в норме. Поддерживайте здоровый образ жизни.',
+  h_ifg:'Рекомендуется ОГТТ и консультация эндокринолога.',
+  h_igt:'Риск СД2. ОГТТ и консультация эндокринолога.',
+  h_dm:'Консультация эндокринолога для подтверждения и лечения.',
+  h_gn:'Уровень глюкозы в норме для беременности.',
+  h_gd:'Необходима консультация акушера-гинеколога и эндокринолога.',
+  footer:'Расчёт по критериям ВОЗ 1999–2006. Только для ознакомления — не заменяет врачебную консультацию.',
+  refs:{fast_cap:'< 5.6 норма | 5.6–6.0 НГН | ≥ 6.1 СД (капиллярная)',fast_ven:'< 6.1 норма | 6.1–6.9 НГН | ≥ 7.0 СД (венозная плазма)',post:'< 7.8 норма | 7.8–11.0 НТГ | ≥ 11.1 СД',rand:'< 7.8 вероятно норма | 7.8–11.0 НТГ | ≥ 11.1 СД',preg_fast:'Норма: < 5.1 | Гест.СД: ≥ 5.1–< 7.0 | СД: ≥ 7.0',preg_post1:'Норма: < 10.0 | Гест.СД: ≥ 10.0',preg_post2:'Норма: < 8.5 | Гест.СД: ≥ 8.5–< 11.1 | СД: ≥ 11.1'}
+},
+uz:{
+  tabG:'Glikemiya',tabB:'TKI',hdr_g:'BEMOR PARAMETRLARI',hdr_b:'ASOSIY MAʼLUMOTLAR',extra:'QOʻSHIMCHA',
+  age:'Yosh',c:'0–12',t:'13–17',a:'18–64',s:'65+',preg:'Homiladorlik',
+  meth:'Qon turi',cap:'Kapillyar',ven:'Venoz plazma',
+  time:'Vaqt',fast:'Och qoringa',post1:'1s oʻtib',post2:'2s oʻtib',rand:'Tasodifiy',
+  glu:'Glyukoza',unit:'mmol/l',hba1c:'HbA1c',
+  sex:'Jins',m:'Erkak',f:'Ayol',h:'Boʻy',w:'Vazn',cm:'sm',kg:'kg',
+  ath:'Sportchi / bodibilder',edema:'Shish',circ_t:'Atroflar (bel / son / boʻyin)',
+  waist:'Bel',hip:'Son',neck:'Boʻyin',amp_t:'Amputatsiya',amp_lbl:'Amputatsiya qilingan qismlarni belgilang',
+  one:'1 ta',both:'2 ta',
+  amp_names:{foot:'Oyoq kafti',lleg:'Boldir',thigh:'Son',hand:'Qoʻl kafti',forearm:'Bilak',uarm:'Yelka'},
+  amp_pcts:{foot:'3.5% / 7%',lleg:'7% / 14%',thigh:'11% / 22%',hand:'0.8% / 1.6%',forearm:'2.3% / 4.6%',uarm:'6.5% / 13%'},
+  hypo:'Gipoglikemiya',hypo_mild:'Gipoglikemiya (engil)',norm:'Normal',
+  ifg:'Och qoringa glikemiya buzilishi',igt:'Glyukoza tolerantligi buzilishi',
+  dm:'Qandli diabet',gnorm:'Normal (homiladorlik)',gdm:'Gestatsion QD',
+  t1:'1-tur',t2:'2-tur',tlbl:'Taxminiy tur',
+  bmi_c:['Massa tanqisligi','Normal','Ortiqcha massa','Semizlik I','Semizlik II','Semizlik III'],
+  bf:'Yogʻ %',whr:'Bel/son',whr_r:'YuQK xatari ↑',
+  na_ath:'⚠ TKI mushak massasi tufayli oshirilgan',na_amp:'⚠ Vazn amputatsiya uchun tuzatildi',na_ed:'⚠ TKI shish tufayli oshirilgan boʻlishi mumkin',
+  h_hypo:'Shoshilinch: tez uglevodlar. Hushsiz boʻlsa — glyukagon.',
+  h_norm:'Normal. Sogʻlom turmush tarzini saqlang.',
+  h_ifg:'GTT va endokrinolog maslahati tavsiya etiladi.',
+  h_igt:'QD2 xatari. GTT va endokrinolog maslahati.',
+  h_dm:'Endokrinolog maslahatiga murojaat qiling.',
+  h_gn:'Glyukoza homiladorlik uchun normal.',
+  h_gd:'Akusher-ginekolog va endokrinolog maslahati zarur.',
+  footer:'Hisob-kitob JSST 1999–2006 mezonlari asosida. Faqat maʼlumot uchun — shifokor maslahatini almashtirib boʻlmaydi.',
+  refs:{fast_cap:'< 5.6 normal | 5.6–6.0 OGB | ≥ 6.1 QD (kapillyar)',fast_ven:'< 6.1 normal | 6.1–6.9 OGB | ≥ 7.0 QD (venoz plazma)',post:'< 7.8 normal | 7.8–11.0 GTB | ≥ 11.1 QD',rand:'< 7.8 ehtimol normal | 7.8–11.0 GTB | ≥ 11.1 QD',preg_fast:'Normal: < 5.1 | Gest.QD: ≥ 5.1–< 7.0 | QD: ≥ 7.0',preg_post1:'Normal: < 10.0 | Gest.QD: ≥ 10.0',preg_post2:'Normal: < 8.5 | Gest.QD: ≥ 8.5–< 11.1 | QD: ≥ 11.1'}
+},
+en:{
+  tabG:'Glycemia',tabB:'BMI',hdr_g:'PATIENT PARAMETERS',hdr_b:'BASIC DATA',extra:'ADDITIONAL',
+  age:'Age group',c:'0–12',t:'13–17',a:'18–64',s:'65+',preg:'Pregnancy',
+  meth:'Blood source',cap:'Capillary',ven:'Venous plasma',
+  time:'Timing',fast:'Fasting',post1:'Post 1h',post2:'Post 2h',rand:'Random',
+  glu:'Glucose',unit:'mmol/L',hba1c:'HbA1c',
+  sex:'Sex',m:'Male',f:'Female',h:'Height',w:'Weight',cm:'cm',kg:'kg',
+  ath:'Athlete / bodybuilder',edema:'Edema',circ_t:'Circumferences (waist / hips / neck)',
+  waist:'Waist',hip:'Hips',neck:'Neck',amp_t:'Limb amputation',amp_lbl:'Select amputated parts',
+  one:'1 (one)',both:'2 (both)',
+  amp_names:{foot:'Foot',lleg:'Lower leg',thigh:'Thigh',hand:'Hand',forearm:'Forearm',uarm:'Upper arm'},
+  amp_pcts:{foot:'3.5% / 7%',lleg:'7% / 14%',thigh:'11% / 22%',hand:'0.8% / 1.6%',forearm:'2.3% / 4.6%',uarm:'6.5% / 13%'},
+  hypo:'Hypoglycemia',hypo_mild:'Hypoglycemia (mild)',norm:'Normal',
+  ifg:'Impaired fasting glucose',igt:'Impaired glucose tolerance',
+  dm:'Diabetes mellitus',gnorm:'Normal (pregnancy)',gdm:'Gestational DM',
+  t1:'Type 1',t2:'Type 2',tlbl:'Suspected type',
+  bmi_c:['Underweight','Normal weight','Overweight','Obese class I','Obese class II','Obese class III'],
+  bf:'Body fat %',whr:'WHR',whr_r:'CVD risk ↑',
+  na_ath:'⚠ BMI overestimated due to muscle mass',na_amp:'⚠ Weight adjusted for amputation',na_ed:'⚠ BMI may be overestimated due to edema',
+  h_hypo:'Emergency: fast carbs. If unconscious — glucagon.',
+  h_norm:'Values normal. Maintain a healthy lifestyle.',
+  h_ifg:'OGTT and endocrinologist consultation recommended.',
+  h_igt:'Risk of DM2. OGTT and endocrinologist consultation.',
+  h_dm:'Endocrinologist consultation for confirmation and treatment.',
+  h_gn:'Glucose within normal range for pregnancy.',
+  h_gd:'Obstetrician and endocrinologist consultation required.',
+  footer:'Calculated per WHO criteria 1999–2006. For informational purposes only — does not replace medical consultation.',
+  refs:{fast_cap:'< 5.6 normal | 5.6–6.0 IFG | ≥ 6.1 DM (capillary)',fast_ven:'< 6.1 normal | 6.1–6.9 IFG | ≥ 7.0 DM (venous plasma)',post:'< 7.8 normal | 7.8–11.0 IGT | ≥ 11.1 DM',rand:'< 7.8 likely normal | 7.8–11.0 IGT | ≥ 11.1 DM',preg_fast:'Normal: < 5.1 | Gest.DM: ≥ 5.1–< 7.0 | DM: ≥ 7.0',preg_post1:'Normal: < 10.0 | Gest.DM: ≥ 10.0',preg_post2:'Normal: < 8.5 | Gest.DM: ≥ 8.5–< 11.1 | DM: ≥ 11.1'}
+}};
+
+function aOn(el,on){if(!el)return;if(on){el.style.background=GR;el.style.color='#fff';el.style.borderColor='transparent';}else{el.style.background='';el.style.color='';el.style.borderColor='';}}
+function setLang(l){lang=l;document.querySelectorAll('.lbtn').forEach(b=>b.classList.toggle('on',b.textContent===l.toUpperCase()));renderAll();}
+function setTab(tb){tab=tb;['g','b'].forEach(v=>{const el=d('tab'+v.toUpperCase());el.classList.toggle('on',v===tb);aOn(el,v===tb);});d('panelG').classList.toggle('hidden',tb!=='g');d('panelB').classList.toggle('hidden',tb!=='b');}
+function setAge(a){age=a;[['child','aC'],['teen','aT'],['adult','aA'],['senior','aS']].forEach(([v,id])=>{const on=v===a;d(id).classList.toggle('on',on);aOn(d(id),on);});calcG();}
+function setMeth(m){meth=m;[['cap','mCap'],['ven','mVen']].forEach(([v,id])=>{const on=v===m;d(id).classList.toggle('on',on);aOn(d(id),on);});calcG();}
+function setTiming(tm){timing=tm;[['fast','tFast'],['post1','tPost1'],['post2','tPost2'],['rand','tRand']].forEach(([v,id])=>{const on=v===tm;d(id).classList.toggle('on',on);aOn(d(id),on);});calcG();}
+function setSex(s){sex=s;[['m','sM'],['f','sF']].forEach(([v,id])=>{const on=v===s;d(id).classList.toggle('on',on);aOn(d(id),on);});calcB();}
+function onPregChange(){const p=d('pregChk').checked;if(p){setMeth('ven');}d('tPost1').classList.toggle('hidden',!p);d('tRand').classList.toggle('hidden',p);if(p&&timing==='rand')setTiming('fast');calcG();}
+function toggleHba(){d('hbaRow').classList.toggle('hidden',!d('hbaChk').checked);calcG();}
+function toggleCirc(){const on=d('circChk').checked;['waistBlock','hipBlock','neckBlock'].forEach(id=>d(id).classList.toggle('hidden',!on));calcB();}
+function toggleAmp(){d('ampSection').classList.toggle('hidden',!d('ampChk').checked);calcB();}
+function toggleAmpItem(key){if(ampSel[key]){delete ampSel[key];delete ampSide[key];}else{ampSel[key]=true;ampSide[key]='one';}buildAmpGrid();calcB();}
+function setAmpSide(key,side,e){e.stopPropagation();if(ampSel[key]){ampSide[key]=side;buildAmpGrid();calcB();}}
+
+function buildAmpGrid(){
+  const g=d('ampGridEl');g.innerHTML='';
+  const l=L[lang];
+  ['foot','lleg','thigh','hand','forearm','uarm'].forEach(key=>{
+    const on=!!ampSel[key];const side=ampSide[key]||'one';
+    const el=document.createElement('div');
+    el.className='amp-item'+(on?' on':'');
+    el.onclick=()=>toggleAmpItem(key);
+    const sideBtns=on?`<div class="amp-sides"><button class="side-btn" style="${side==='one'?'background:'+GR+';color:#fff;border-color:transparent':''}" onclick="setAmpSide('${key}','one',event)">${l.one}</button><button class="side-btn" style="${side==='both'?'background:'+GR+';color:#fff;border-color:transparent':''}" onclick="setAmpSide('${key}','both',event)">${l.both}</button></div>`:'';
+    el.innerHTML=`<div class="amp-head"><div class="amp-cb">${on?'<div class="amp-cb-tick">✓</div>':''}</div><div class="amp-name">${l.amp_names[key]}</div></div><div class="amp-pct">${l.amp_pcts[key]}</div>${sideBtns}`;
+    g.appendChild(el);
+  });
+}
+
+function calcG(){
+  const g=parseFloat(d('gluInp').value)||0;const l=L[lang];const R=l.refs;
+  const isVen=meth==='ven';const isYoung=age==='child'||age==='teen';const isPreg=d('pregChk').checked;
+  let diag,cls,th='',tc='',hint='',refs='';
+  if(isPreg){
+    if(timing==='fast'){refs=R.preg_fast;if(g<5.1){diag=l.gnorm;cls='bn';hint=l.h_gn;}else if(g<7.0){diag=l.gdm;cls='bg';hint=l.h_gd;}else{diag=l.dm;cls='bd';hint=l.h_dm;}}
+    else if(timing==='post1'){refs=R.preg_post1;if(g<10.0){diag=l.gnorm;cls='bn';hint=l.h_gn;}else{diag=l.gdm;cls='bg';hint=l.h_gd;}}
+    else{refs=R.preg_post2;if(g<8.5){diag=l.gnorm;cls='bn';hint=l.h_gn;}else if(g<11.1){diag=l.gdm;cls='bg';hint=l.h_gd;}else{diag=l.dm;cls='bd';hint=l.h_dm;}}
+  }else if(timing==='fast'){
+    refs=isVen?R.fast_ven:R.fast_cap;
+    if(isVen){if(g<2.8){diag=l.hypo;cls='bh';hint=l.h_hypo;}else if(g<3.9){diag=l.hypo_mild;cls='bh';hint=l.h_hypo;}else if(g<6.1){diag=l.norm;cls='bn';hint=l.h_norm;}else if(g<7.0){diag=l.ifg;cls='bi';hint=l.h_ifg;th=isYoung?l.t1:l.t2;tc=isYoung?'b1':'b2';}else{diag=l.dm;cls='bd';hint=l.h_dm;th=(isYoung||g>11)?l.t1:l.t2;tc=(isYoung||g>11)?'b1':'b2';}}
+    else{if(g<2.8){diag=l.hypo;cls='bh';hint=l.h_hypo;}else if(g<3.9){diag=l.hypo_mild;cls='bh';hint=l.h_hypo;}else if(g<5.6){diag=l.norm;cls='bn';hint=l.h_norm;}else if(g<6.1){diag=l.ifg;cls='bi';hint=l.h_ifg;th=isYoung?l.t1:l.t2;tc=isYoung?'b1':'b2';}else{diag=l.dm;cls='bd';hint=l.h_dm;th=(isYoung||g>11)?l.t1:l.t2;tc=(isYoung||g>11)?'b1':'b2';}}
+  }else if(timing==='post1'||timing==='post2'){
+    refs=R.post;if(g<2.8){diag=l.hypo;cls='bh';hint=l.h_hypo;}else if(g<7.8){diag=l.norm;cls='bn';hint=l.h_norm;}else if(g<11.1){diag=l.igt;cls='bt';hint=l.h_igt;th=isYoung?l.t1:l.t2;tc=isYoung?'b1':'b2';}else{diag=l.dm;cls='bd';hint=l.h_dm;th=(isYoung||g>15)?l.t1:l.t2;tc=(isYoung||g>15)?'b1':'b2';}
+  }else{
+    refs=R.rand;if(g<2.8){diag=l.hypo;cls='bh';hint=l.h_hypo;}else if(g<7.8){diag=l.norm;cls='bn';hint=l.h_norm;}else if(g<11.1){diag=l.igt;cls='bt';hint=l.h_igt;}else{diag=l.dm;cls='bd';hint=l.h_dm;th=(isYoung||g>15)?l.t1:l.t2;tc=(isYoung||g>15)?'b1':'b2';}
+  }
+  let hbaN='';
+  if(d('hbaChk').checked){const h=parseFloat(d('hbaInp').value)||0;let hc,hcl;if(h<5.7){hc=l.norm;hcl='bn';}else if(h<6.5){hc=l.ifg;hcl='bi';}else{hc=l.dm;hcl='bd';}hbaN=`<span class="badge ${hcl}" style="font-size:11px">HbA1c ${h.toFixed(1)}% — ${hc}</span>`;}
+  const col=cls==='bn'?'#1DB8A8':cls==='bh'?'#007AFF':cls==='bd'?'#FF3B30':cls==='bg'?'#AF52DE':'#FF9500';
+  d('resG').innerHTML=`<div style="display:flex;align-items:baseline;gap:8px"><span class="rnum" style="color:${col}">${g.toFixed(1)}</span><span style="font-size:15px;color:var(--txt2)">${T('unit')}</span></div><div class="rcat" style="color:${col}">${diag}</div><div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:9px"><span class="badge ${cls}">${diag}</span>${th?`<span class="badge ${tc}">${T('tlbl')}: ${th}</span>`:''}${hbaN}</div><div class="refbox">${refs}</div><div class="hint">${hint}</div>`;
+}
+
+function calcB(){
+  const h=parseFloat(d('hInp').value)||170,w=parseFloat(d('wInp').value)||70;const l=L[lang];
+  let adjW=w,notes=[],ampFrac=0;
+  Object.keys(ampSel).forEach(key=>{if(ampSel[key]){const s=ampSide[key]||'one';ampFrac+=s==='both'?AMP_VALS2[key]:AMP_VALS[key];}});
+  if(ampFrac>0){adjW=w/(1-Math.min(ampFrac,.9));notes.push(l.na_amp);}
+  if(d('edemaChk').checked)notes.push(l.na_ed);
+  if(d('athChk').checked)notes.push(l.na_ath);
+  const bmi=adjW/((h/100)**2),br=Math.round(bmi*10)/10;
+  let ci=0,col='#007AFF';
+  if(bmi<18.5){ci=0;col='#007AFF';}else if(bmi<25){ci=1;col='#1DB8A8';}else if(bmi<30){ci=2;col='#E6B800';}else if(bmi<35){ci=3;col='#FF9500';}else if(bmi<40){ci=4;col='#FF3B30';}else{ci=5;col='#AF52DE';}
+  const pct=Math.min(Math.max((bmi-13)/37*100,0),100);
+  let adv='';
+  if(d('circChk').checked){
+    const waist=parseFloat(d('waistInp').value)||80,hip=parseFloat(d('hipInp').value)||95,neck=parseFloat(d('neckInp').value)||38;
+    const whr=(waist/hip).toFixed(2),wR=(sex==='m'&&waist>94)||(sex==='f'&&waist>80);
+    let bf='—';
+    try{if(sex==='m')bf=(495/(1.0324-0.19077*Math.log10(waist-neck)+0.15456*Math.log10(h))-450).toFixed(1);else bf=(495/(1.29579-0.35004*Math.log10(waist+hip-neck)+0.22100*Math.log10(h))-450).toFixed(1);}catch(e){}
+    adv=`<div class="mgrid"><div class="mc"><div class="mlbl">${l.bf}</div><div class="mval" style="color:#1DB8A8">${bf}%</div></div><div class="mc"><div class="mlbl">${l.whr}</div><div class="mval" style="color:${wR?'#FF9500':'#1DB8A8'}">${whr}</div>${wR?`<div style="font-size:10px;color:#FF9500">${l.whr_r}</div>`:''}</div></div>`;
+  }
+  d('resB').innerHTML=`<div style="display:flex;align-items:baseline;gap:8px"><span class="rnum" style="color:${col}">${br}</span><span style="font-size:15px;color:var(--txt2)">кг/м²</span></div><div class="rcat" style="color:${col}">${l.bmi_c[ci]}</div><div class="bmi-bar"><div class="bmi-cur" style="left:${pct}%"></div></div><div class="bmi-lbls"><span>&lt;18.5</span><span>25</span><span>30</span><span>35</span><span>40+</span></div>${notes.map(n=>`<div style="margin-top:8px;font-size:12px;color:#FF9500">${n}</div>`).join('')}${adv}`;
+}
+
+function renderAll(){
+  d('tabG').textContent=T('tabG');d('tabB').textContent=T('tabB');
+  d('lG_hdr').textContent=T('hdr_g');d('lG_age').textContent=T('age');
+  d('aC').textContent=T('c');d('aT').textContent=T('t');d('aA').textContent=T('a');d('aS').textContent=T('s');
+  d('lG_preg').textContent=T('preg');d('lG_meth').textContent=T('meth');
+  d('mCap').textContent=T('cap');d('mVen').textContent=T('ven');
+  d('lG_time').textContent=T('time');
+  d('tFast').textContent=T('fast');d('tPost1').textContent=T('post1');d('tPost2').textContent=T('post2');d('tRand').textContent=T('rand');
+  d('lG_glu').textContent=T('glu');d('lG_unit').textContent=T('unit');d('lG_hba1c').textContent=T('hba1c');
+  d('lB_hdr').textContent=T('hdr_b');d('lB_extra').textContent=T('extra');
+  d('lB_sex').textContent=T('sex');d('sM').textContent=T('m');d('sF').textContent=T('f');
+  d('lB_h').textContent=T('h');d('lB_w').textContent=T('w');
+  ['lB_cm','lB_cm2','lB_cm3','lB_cm4'].forEach(id=>d(id).textContent=T('cm'));
+  d('lB_kg').textContent=T('kg');d('lB_ath').textContent=T('ath');d('lB_edema').textContent=T('edema');
+  d('lB_circ_t').textContent=T('circ_t');d('lB_waist').textContent=T('waist');
+  d('lB_hip').textContent=T('hip');d('lB_neck').textContent=T('neck');
+  d('lB_amp_t').textContent=T('amp_t');d('lB_amp_lbl').textContent=T('amp_lbl');
+  if(d('footerTxt'))d('footerTxt').textContent=T('footer');
+  [['child','aC'],['teen','aT'],['adult','aA'],['senior','aS']].forEach(([v,id])=>aOn(d(id),v===age));
+  [['cap','mCap'],['ven','mVen']].forEach(([v,id])=>aOn(d(id),v===meth));
+  [['fast','tFast'],['post1','tPost1'],['post2','tPost2'],['rand','tRand']].forEach(([v,id])=>aOn(d(id),v===timing));
+  [['m','sM'],['f','sF']].forEach(([v,id])=>aOn(d(id),v===sex));
+  aOn(d('tabG'),tab==='g');aOn(d('tabB'),tab==='b');
+  buildAmpGrid();calcG();calcB();
+}
+renderAll();
+</script>
+</body>
+</html>
